@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Metabolic Cage System – IoT Master Project</title>
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --surface: #0f1829;
+    --surface2: #162033;
+    --accent: #00d4ff;
+    --accent2: #00ff9d;
+    --accent3: #ff6b35;
+    --warn: #ffbb00;
+    --danger: #ff4444;
+    --text: #e8edf5;
+    --muted: #7a8aa0;
+    --border: rgba(0,212,255,0.15);
+    --font-mono: 'Courier New', monospace;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; overflow-x:hidden; }
+
+  /* NAV */
+  nav { position:fixed; top:0; left:0; right:0; z-index:100; background:rgba(10,15,30,0.95); backdrop-filter:blur(12px); border-bottom:1px solid var(--border); }
+  .nav-inner { max-width:1200px; margin:0 auto; padding:0 24px; display:flex; align-items:center; justify-content:space-between; height:60px; }
+  .nav-logo { font-size:1rem; font-weight:700; color:var(--accent); letter-spacing:0.05em; }
+  .nav-logo span { color:var(--text); }
+  .nav-links { display:flex; gap:24px; }
+  .nav-links a { color:var(--muted); text-decoration:none; font-size:0.85rem; transition:color .2s; }
+  .nav-links a:hover { color:var(--accent); }
+
+  /* HERO */
+  .hero { min-height:100vh; display:flex; align-items:center; position:relative; overflow:hidden; }
+  .hero-bg { position:absolute; inset:0; background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(0,212,255,0.08) 0%, transparent 60%), radial-gradient(ellipse 40% 40% at 80% 60%, rgba(0,255,157,0.05) 0%, transparent 50%); }
+  .grid-lines { position:absolute; inset:0; background-image: linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px); background-size:50px 50px; }
+  .hero-content { max-width:1200px; margin:0 auto; padding:80px 24px 60px; position:relative; z-index:1; }
+  .hero-badge { display:inline-block; background:rgba(0,212,255,0.1); border:1px solid rgba(0,212,255,0.3); color:var(--accent); padding:4px 14px; border-radius:20px; font-size:0.75rem; letter-spacing:0.1em; text-transform:uppercase; margin-bottom:24px; }
+  .hero h1 { font-size:clamp(2.2rem,5vw,3.8rem); font-weight:800; line-height:1.1; margin-bottom:16px; }
+  .hero h1 .hl { color:var(--accent); }
+  .hero-sub { font-size:1.1rem; color:var(--muted); max-width:600px; line-height:1.7; margin-bottom:40px; }
+  .hero-stats { display:flex; gap:40px; flex-wrap:wrap; }
+  .hero-stat { text-align:left; }
+  .hero-stat .num { font-size:2rem; font-weight:800; color:var(--accent); font-variant-numeric:tabular-nums; }
+  .hero-stat .lbl { font-size:0.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em; }
+
+  /* SECTIONS */
+  section { padding:80px 24px; }
+  .container { max-width:1200px; margin:0 auto; }
+  .section-title { font-size:1.6rem; font-weight:700; margin-bottom:8px; }
+  .section-title .hl { color:var(--accent); }
+  .section-sub { color:var(--muted); font-size:0.95rem; margin-bottom:48px; }
+  .section-label { font-size:0.7rem; letter-spacing:0.15em; text-transform:uppercase; color:var(--accent); font-weight:600; margin-bottom:12px; }
+
+  /* ARCH DIAGRAM */
+  .arch { background:var(--surface); border-radius:16px; padding:32px; border:1px solid var(--border); }
+  .arch-layers { display:flex; flex-direction:column; gap:12px; }
+  .arch-layer { display:grid; grid-template-columns:140px 1fr; gap:16px; align-items:stretch; }
+  .layer-label { background:rgba(0,212,255,0.08); border:1px solid rgba(0,212,255,0.2); border-radius:8px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:0.72rem; font-weight:700; color:var(--accent); letter-spacing:0.05em; text-transform:uppercase; padding:8px; }
+  .layer-content { background:var(--surface2); border-radius:8px; padding:12px 16px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .chip { background:rgba(0,212,255,0.07); border:1px solid rgba(0,212,255,0.2); border-radius:6px; padding:4px 10px; font-size:0.72rem; color:var(--text); white-space:nowrap; }
+  .chip.green { background:rgba(0,255,157,0.07); border-color:rgba(0,255,157,0.25); color:var(--accent2); }
+  .chip.orange { background:rgba(255,107,53,0.07); border-color:rgba(255,107,53,0.25); color:var(--accent3); }
+  .arch-arrow { text-align:center; color:var(--muted); font-size:1.2rem; margin:2px 0; grid-column:1/-1; }
+
+  /* DASHBOARD LIVE */
+  .dash-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; margin-bottom:24px; }
+  .dash-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; position:relative; overflow:hidden; }
+  .dash-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; border-radius:3px 3px 0 0; }
+  .dash-card.blue::before { background:var(--accent); }
+  .dash-card.green::before { background:var(--accent2); }
+  .dash-card.orange::before { background:var(--accent3); }
+  .dash-card.warn::before { background:var(--warn); }
+  .dc-label { font-size:0.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:8px; }
+  .dc-value { font-size:2rem; font-weight:800; font-variant-numeric:tabular-nums; }
+  .dc-value.blue { color:var(--accent); }
+  .dc-value.green { color:var(--accent2); }
+  .dc-value.orange { color:var(--accent3); }
+  .dc-value.warn { color:var(--warn); }
+  .dc-unit { font-size:0.85rem; color:var(--muted); margin-left:4px; }
+  .dc-trend { font-size:0.75rem; margin-top:6px; }
+  .dc-trend.up { color:var(--accent2); }
+  .dc-trend.down { color:var(--danger); }
+  .dc-trend.stable { color:var(--muted); }
+  .status-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+  .status-dot.online { background:var(--accent2); box-shadow:0 0 6px var(--accent2); animation:pulse 2s infinite; }
+  .status-dot.alert { background:var(--danger); box-shadow:0 0 6px var(--danger); animation:pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* MINI CHART */
+  .mini-chart { height:50px; margin-top:12px; position:relative; overflow:visible; }
+  .mini-chart svg { width:100%; height:100%; overflow:visible; }
+
+  /* CAGE GRID */
+  .cage-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; }
+  .cage-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px; cursor:pointer; transition:all .2s; }
+  .cage-card:hover { border-color:var(--accent); transform:translateY(-2px); }
+  .cage-card.alert-card { border-color:var(--danger); background:rgba(255,68,68,0.05); }
+  .cage-id { font-size:0.65rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.1em; }
+  .cage-name { font-size:0.9rem; font-weight:700; margin:2px 0 8px; }
+  .cage-metrics { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .cm { font-size:0.7rem; }
+  .cm-v { font-size:0.85rem; font-weight:700; }
+
+  /* CODE BLOCKS */
+  .code-tabs { display:flex; gap:2px; margin-bottom:-1px; }
+  .code-tab { padding:8px 18px; background:var(--surface); border:1px solid var(--border); border-bottom:none; border-radius:8px 8px 0 0; font-size:0.8rem; cursor:pointer; color:var(--muted); transition:all .2s; }
+  .code-tab.active { background:var(--surface2); color:var(--accent); border-color:var(--accent); }
+  .code-panel { display:none; }
+  .code-panel.active { display:block; }
+  pre { background:var(--surface2); border:1px solid var(--border); border-radius:0 8px 8px 8px; padding:24px; overflow-x:auto; font-family:var(--font-mono); font-size:0.78rem; line-height:1.6; }
+  .kw { color:#ff79c6; }
+  .fn { color:#50fa7b; }
+  .str { color:#f1fa8c; }
+  .cm { color:#6272a4; font-style:italic; }
+  .num { color:#bd93f9; }
+  .type { color:#8be9fd; }
+  .var2 { color:#ffb86c; }
+
+  /* ALERTS */
+  .alerts-list { display:flex; flex-direction:column; gap:8px; }
+  .alert-item { display:flex; align-items:center; gap:12px; background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:12px 16px; }
+  .alert-item.warn { border-left:3px solid var(--warn); }
+  .alert-item.danger { border-left:3px solid var(--danger); }
+  .alert-item.info { border-left:3px solid var(--accent); }
+  .alert-icon { font-size:1.1rem; width:24px; text-align:center; }
+  .alert-body { flex:1; }
+  .alert-title { font-size:0.85rem; font-weight:600; }
+  .alert-meta { font-size:0.72rem; color:var(--muted); margin-top:2px; }
+  .alert-time { font-size:0.72rem; color:var(--muted); white-space:nowrap; }
+
+  /* SENSOR TABLE */
+  .sensor-table { width:100%; border-collapse:collapse; font-size:0.82rem; }
+  .sensor-table th { background:rgba(0,212,255,0.1); color:var(--accent); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.08em; padding:10px 14px; text-align:left; border-bottom:1px solid var(--border); }
+  .sensor-table td { padding:10px 14px; border-bottom:1px solid rgba(255,255,255,0.04); vertical-align:middle; }
+  .sensor-table tr:last-child td { border-bottom:none; }
+  .sensor-table tr:hover td { background:rgba(0,212,255,0.03); }
+  .badge { display:inline-block; padding:2px 8px; border-radius:4px; font-size:0.68rem; font-weight:600; }
+  .badge.i2c { background:rgba(0,212,255,0.15); color:var(--accent); }
+  .badge.gpio { background:rgba(0,255,157,0.15); color:var(--accent2); }
+  .badge.uart { background:rgba(255,107,53,0.15); color:var(--accent3); }
+  .badge.spi { background:rgba(255,187,0,0.15); color:var(--warn); }
+
+  /* FOOTER */
+  footer { background:var(--surface); border-top:1px solid var(--border); padding:40px 24px; text-align:center; }
+  footer p { color:var(--muted); font-size:0.8rem; line-height:1.8; }
+  footer strong { color:var(--accent); }
+
+  /* SCROLL ANIMATION */
+  .reveal { opacity:0; transform:translateY(24px); transition:opacity .5s, transform .5s; }
+  .reveal.visible { opacity:1; transform:none; }
+
+  /* LIVE INDICATOR */
+  .live-badge { display:inline-flex; align-items:center; gap:6px; background:rgba(0,255,157,0.1); border:1px solid rgba(0,255,157,0.3); border-radius:20px; padding:4px 12px; font-size:0.72rem; color:var(--accent2); font-weight:600; margin-bottom:20px; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <div class="nav-logo">SMCS<span> IoT</span></div>
+    <div class="nav-links">
+      <a href="#arhitectura">Arhitectură</a>
+      <a href="#dashboard">Dashboard</a>
+      <a href="#senzori">Senzori</a>
+      <a href="#cod">Cod Sursă</a>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="grid-lines"></div>
+  <div class="hero-content">
+    <div class="hero-badge">Proiect IoT · Nivel Master · Facultatea de Informatică</div>
+    <h1>Smart <span class="hl">Metabolic</span><br>Cage System</h1>
+    <p class="hero-sub">Sistem IoT inteligent pentru monitorizarea automatizată a animalelor de laborator. Date în timp real. Arhitectură cloud-native. Alertare inteligentă.</p>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="num" id="counter1">0</div><div class="lbl">Parametri Monitorizați</div></div>
+      <div class="hero-stat"><div class="num" id="counter2">0</div><div class="lbl">Măsurători / Oră</div></div>
+      <div class="hero-stat"><div class="num" id="counter3">0</div><div class="lbl">Cuști Simultane</div></div>
+      <div class="hero-stat"><div class="num" id="counter4">0x</div><div class="lbl">Reducere Costuri</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ARHITECTURA -->
+<section id="arhitectura" style="background:var(--surface); border-top:1px solid var(--border);">
+  <div class="container reveal">
+    <div class="section-label">Arhitectură IoT</div>
+    <h2 class="section-title">Stiva <span class="hl">Tehnologică</span> Completă</h2>
+    <p class="section-sub">Model stratificat pe 4 niveluri, aliniat cu referința IoT-A a Comisiei Europene.</p>
+    <div class="arch">
+      <div class="arch-layers">
+
+        <div class="arch-layer">
+          <div class="layer-label" style="color:var(--accent3);border-color:rgba(255,107,53,0.3);background:rgba(255,107,53,0.08);">① Percepție<br>Senzori</div>
+          <div class="layer-content">
+            <span class="chip orange">Load Cell 100g + HX711</span>
+            <span class="chip orange">DHT22 / SHT31</span>
+            <span class="chip orange">MH-Z19B CO₂</span>
+            <span class="chip orange">BH1750 Lux</span>
+            <span class="chip orange">PIR AM312</span>
+            <span class="chip orange">Hall A3144</span>
+            <span class="chip orange">IR TCRT5000</span>
+            <span class="chip orange">BMP280</span>
+          </div>
+        </div>
+
+        <div class="arch-layer">
+          <div class="layer-label">② Edge<br>Processing</div>
+          <div class="layer-content">
+            <span class="chip">ESP32-WROOM-32D</span>
+            <span class="chip">Dual-Core 240MHz</span>
+            <span class="chip">Filtrare Z-score</span>
+            <span class="chip">Buffer SPIFFS</span>
+            <span class="chip">OTA Updates</span>
+            <span class="chip">TLS 1.3 Client</span>
+          </div>
+        </div>
+
+        <div class="arch-layer">
+          <div class="layer-label" style="color:var(--warn);border-color:rgba(255,187,0,0.3);background:rgba(255,187,0,0.08);">③ Rețea<br>Protocoale</div>
+          <div class="layer-content">
+            <span class="chip" style="color:var(--warn);border-color:rgba(255,187,0,0.3);">WiFi 802.11n</span>
+            <span class="chip" style="color:var(--warn);border-color:rgba(255,187,0,0.3);">MQTT 3.1.1 QoS-1</span>
+            <span class="chip" style="color:var(--warn);border-color:rgba(255,187,0,0.3);">Mosquitto Broker</span>
+            <span class="chip" style="color:var(--warn);border-color:rgba(255,187,0,0.3);">TLS 1.3 Transport</span>
+            <span class="chip" style="color:var(--warn);border-color:rgba(255,187,0,0.3);">NTP Sync</span>
+          </div>
+        </div>
+
+        <div class="arch-layer">
+          <div class="layer-label" style="color:var(--accent2);border-color:rgba(0,255,157,0.3);background:rgba(0,255,157,0.08);">④ Cloud<br>Backend</div>
+          <div class="layer-content">
+            <span class="chip green">Node.js + Express</span>
+            <span class="chip green">InfluxDB Time-Series</span>
+            <span class="chip green">Redis Cache</span>
+            <span class="chip green">JWT Auth (RBAC)</span>
+            <span class="chip green">REST + WebSocket</span>
+            <span class="chip green">Docker Compose</span>
+            <span class="chip green">React Dashboard</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DASHBOARD LIVE -->
+<section id="dashboard">
+  <div class="container reveal">
+    <div class="section-label">Dashboard Live</div>
+    <h2 class="section-title">Monitorizare <span class="hl">Timp Real</span></h2>
+    <p class="section-sub">Simulare interactivă a interfeței de monitorizare. Datele se actualizează automat.</p>
+
+    <div class="live-badge"><span class="status-dot online"></span> LIVE SIMULATION – Cușca C-03 | Animal M-047</div>
+
+    <div class="dash-grid">
+      <div class="dash-card blue">
+        <div class="dc-label">Consum Hrană (24h)</div>
+        <div class="dc-value blue" id="food">3.42<span class="dc-unit">g</span></div>
+        <div class="dc-trend up" id="food-trend">▲ +0.12g față de ieri</div>
+        <div class="mini-chart"><svg id="chart-food" viewBox="0 0 200 50" preserveAspectRatio="none"></svg></div>
+      </div>
+      <div class="dash-card green">
+        <div class="dc-label">Consum Apă (24h)</div>
+        <div class="dc-value green" id="water">5.87<span class="dc-unit">ml</span></div>
+        <div class="dc-trend up" id="water-trend">▲ +0.34ml față de ieri</div>
+        <div class="mini-chart"><svg id="chart-water" viewBox="0 0 200 50" preserveAspectRatio="none"></svg></div>
+      </div>
+      <div class="dash-card orange">
+        <div class="dc-label">Temperatură Cușcă</div>
+        <div class="dc-value orange" id="temp">22.4<span class="dc-unit">°C</span></div>
+        <div class="dc-trend stable" id="temp-trend">◆ Stabil – în limite normale</div>
+        <div class="mini-chart"><svg id="chart-temp" viewBox="0 0 200 50" preserveAspectRatio="none"></svg></div>
+      </div>
+      <div class="dash-card warn">
+        <div class="dc-label">Indice Activitate</div>
+        <div class="dc-value warn" id="activity">74<span class="dc-unit">%</span></div>
+        <div class="dc-trend stable" id="activity-trend">◆ Normal – faza nocturnă activă</div>
+        <div class="mini-chart"><svg id="chart-activity" viewBox="0 0 200 50" preserveAspectRatio="none"></svg></div>
+      </div>
+    </div>
+
+    <!-- CAGE OVERVIEW -->
+    <h3 style="font-size:1rem;font-weight:600;margin:32px 0 16px;color:var(--muted);">Toate Cușcile Active</h3>
+    <div class="cage-grid" id="cage-grid"></div>
+
+    <!-- ALERTS -->
+    <h3 style="font-size:1rem;font-weight:600;margin:32px 0 16px;color:var(--muted);">Alerte Recente</h3>
+    <div class="alerts-list">
+      <div class="alert-item warn">
+        <div class="alert-icon">⚠️</div>
+        <div class="alert-body"><div class="alert-title">Consum apă redus – Cușca C-07 | M-088</div><div class="alert-meta">Consum 24h: 1.2ml (prag minim: 2.0ml) – Posibil disfuncție senzor sau animal bolnav</div></div>
+        <div class="alert-time">acum 12 min</div>
+      </div>
+      <div class="alert-item danger">
+        <div class="alert-icon">🔴</div>
+        <div class="alert-body"><div class="alert-title">Temperatură ridicată – Cușca C-12 | M-103</div><div class="alert-meta">Temperatură curentă: 28.3°C (limită maximă: 26°C) – Verificați sistemul de climatizare</div></div>
+        <div class="alert-time">acum 3 min</div>
+      </div>
+      <div class="alert-item info">
+        <div class="alert-icon">ℹ️</div>
+        <div class="alert-body"><div class="alert-title">Reconectare reușită – Cușca C-02 | M-031</div><div class="alert-meta">Dispozitiv offline 4 min 32 sec – Toate datele au fost sincronizate din buffer local</div></div>
+        <div class="alert-time">acum 28 min</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SENZORI -->
+<section id="senzori" style="background:var(--surface); border-top:1px solid var(--border);">
+  <div class="container reveal">
+    <div class="section-label">Hardware</div>
+    <h2 class="section-title">Inventar <span class="hl">Senzori</span></h2>
+    <p class="section-sub">Componente selectate pentru raportul optim precizie / cost / consum energetic.</p>
+    <div style="overflow-x:auto;">
+    <table class="sensor-table">
+      <thead>
+        <tr><th>Senzor</th><th>Parametru</th><th>Interfață</th><th>Precizie</th><th>Cost (EUR)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Load Cell TAL220B + HX711</strong></td><td>Masă hrană / apă</td><td><span class="badge gpio">GPIO</span></td><td>±0.01g</td><td>~8</td></tr>
+        <tr><td><strong>SHT31-DIS</strong></td><td>Temperatură + Umiditate</td><td><span class="badge i2c">I2C</span></td><td>±0.3°C / ±2%</td><td>~8</td></tr>
+        <tr><td><strong>DHT22 (AM2302)</strong></td><td>Temperatură + Umiditate (backup)</td><td><span class="badge gpio">GPIO</span></td><td>±0.5°C / ±2%</td><td>~4</td></tr>
+        <tr><td><strong>MH-Z19B</strong></td><td>CO₂ NDIR</td><td><span class="badge uart">UART</span></td><td>±50ppm+5%</td><td>~18</td></tr>
+        <tr><td><strong>BMP280</strong></td><td>Presiune + Temp.</td><td><span class="badge i2c">I2C</span></td><td>±1 hPa</td><td>~2</td></tr>
+        <tr><td><strong>BH1750FVI</strong></td><td>Iluminanță (lux)</td><td><span class="badge i2c">I2C</span></td><td>±20%</td><td>~2</td></tr>
+        <tr><td><strong>AM312 PIR</strong></td><td>Detectie mișcare</td><td><span class="badge gpio">GPIO</span></td><td>Detecție bin.</td><td>~2</td></tr>
+        <tr><td><strong>A3144E Hall</strong></td><td>Rotații roată activitate</td><td><span class="badge gpio">GPIO</span></td><td>±1 rot.</td><td>~0.5</td></tr>
+        <tr><td><strong>TCRT5000</strong></td><td>Prezență fecale (IR)</td><td><span class="badge gpio">GPIO</span></td><td>Detecție bin.</td><td>~0.5</td></tr>
+        <tr><td><strong>YF-S201 mini</strong></td><td>Flux apă (pulses)</td><td><span class="badge gpio">GPIO</span></td><td>±3%</td><td>~5</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<!-- COD SURSA -->
+<section id="cod">
+  <div class="container reveal">
+    <div class="section-label">Implementare</div>
+    <h2 class="section-title">Cod <span class="hl">Sursă</span></h2>
+    <p class="section-sub">Exemple funcționale de cod pentru fiecare componentă a stivei tehnologice.</p>
+
+    <div class="code-tabs">
+      <div class="code-tab active" onclick="showCode('esp32')">ESP32 Firmware</div>
+      <div class="code-tab" onclick="showCode('backend')">Node.js Backend</div>
+      <div class="code-tab" onclick="showCode('frontend')">React Dashboard</div>
+      <div class="code-tab" onclick="showCode('mqtt')">MQTT Topics</div>
+    </div>
+
+    <div class="code-panel active" id="code-esp32">
+<pre><span class="cm">// ═══════════════════════════════════════════════════════
+// Smart Metabolic Cage System – ESP32 Firmware
+// Platforma: ESP32-WROOM-32D | Framework: Arduino/PlatformIO
+// ═══════════════════════════════════════════════════════</span>
+
+<span class="kw">#include</span> <span class="str">&lt;WiFi.h&gt;</span>
+<span class="kw">#include</span> <span class="str">&lt;PubSubClient.h&gt;</span>      <span class="cm">// MQTT Client</span>
+<span class="kw">#include</span> <span class="str">&lt;ArduinoJson.h&gt;</span>        <span class="cm">// JSON Serialization</span>
+<span class="kw">#include</span> <span class="str">&lt;HX711.h&gt;</span>             <span class="cm">// Load Cell Amplifier</span>
+<span class="kw">#include</span> <span class="str">&lt;DHT.h&gt;</span>               <span class="cm">// Temperature/Humidity</span>
+<span class="kw">#include</span> <span class="str">&lt;WiFiClientSecure.h&gt;</span>   <span class="cm">// TLS support</span>
+
+<span class="cm">// ── Configurare Rețea ──────────────────────────────────</span>
+<span class="kw">const char</span>* <span class="var2">WIFI_SSID</span>     = <span class="str">"Lab_Network"</span>;
+<span class="kw">const char</span>* <span class="var2">WIFI_PASS</span>     = <span class="str">"secure_password"</span>;
+<span class="kw">const char</span>* <span class="var2">MQTT_HOST</span>     = <span class="str">"iot.lab.example.com"</span>;
+<span class="kw">const int</span>   <span class="var2">MQTT_PORT</span>     = <span class="num">8883</span>;   <span class="cm">// TLS port</span>
+<span class="kw">const char</span>* <span class="var2">MQTT_USER</span>     = <span class="str">"cage03"</span>;
+<span class="kw">const char</span>* <span class="var2">MQTT_PASS</span>     = <span class="str">"cage_secret_key"</span>;
+<span class="kw">const char</span>* <span class="var2">CAGE_ID</span>       = <span class="str">"lab01/cage03"</span>;
+
+<span class="cm">// ── Pinout ESP32 ───────────────────────────────────────</span>
+<span class="kw">#define</span> <span class="var2">HX711_FOOD_DOUT</span>  <span class="num">4</span>   <span class="cm">// Load cell hrană</span>
+<span class="kw">#define</span> <span class="var2">HX711_FOOD_SCK</span>   <span class="num">5</span>
+<span class="kw">#define</span> <span class="var2">HX711_WATER_DOUT</span> <span class="num">18</span>  <span class="cm">// Load cell apă</span>
+<span class="kw">#define</span> <span class="var2">HX711_WATER_SCK</span>  <span class="num">19</span>
+<span class="kw">#define</span> <span class="var2">DHT_PIN</span>          <span class="num">21</span>  <span class="cm">// DHT22 data pin</span>
+<span class="kw">#define</span> <span class="var2">PIR_PIN</span>          <span class="num">22</span>  <span class="cm">// PIR sensor</span>
+<span class="kw">#define</span> <span class="var2">HALL_PIN</span>         <span class="num">23</span>  <span class="cm">// Wheel rotation</span>
+
+<span class="cm">// ── Instanțe ──────────────────────────────────────────</span>
+<span class="type">HX711</span>           foodScale, waterScale;
+<span class="type">DHT</span>             dht(<span class="var2">DHT_PIN</span>, <span class="var2">DHT22</span>);
+<span class="type">WiFiClientSecure</span> wifiClient;
+<span class="type">PubSubClient</span>    mqttClient(wifiClient);
+
+<span class="cm">// ── Calibrare Load Cells (unitate/gram) ──────────────</span>
+<span class="kw">const float</span> <span class="var2">FOOD_SCALE_FACTOR</span>  = <span class="num">2280.0</span>;
+<span class="kw">const float</span> <span class="var2">WATER_SCALE_FACTOR</span> = <span class="num">2280.0</span>;
+
+<span class="cm">// ── State Machine variabile ────────────────────────────</span>
+<span class="kw">volatile int</span>  wheelCount = <span class="num">0</span>;
+<span class="kw">unsigned long</span> lastPublish = <span class="num">0</span>;
+<span class="kw">const long</span>    PUBLISH_INTERVAL = <span class="num">60000</span>; <span class="cm">// 1 minut</span>
+
+<span class="cm">// ── ISR: Numărare rotații roată ───────────────────────</span>
+<span class="kw">void</span> <span class="type">IRAM_ATTR</span> <span class="fn">onWheelPulse</span>() { wheelCount++; }
+
+<span class="kw">void</span> <span class="fn">setup</span>() {
+  Serial.<span class="fn">begin</span>(<span class="num">115200</span>);
+
+  <span class="cm">// Inițializare senzori</span>
+  foodScale.<span class="fn">begin</span>(<span class="var2">HX711_FOOD_DOUT</span>, <span class="var2">HX711_FOOD_SCK</span>);
+  foodScale.<span class="fn">set_scale</span>(<span class="var2">FOOD_SCALE_FACTOR</span>);
+  foodScale.<span class="fn">tare</span>();
+
+  waterScale.<span class="fn">begin</span>(<span class="var2">HX711_WATER_DOUT</span>, <span class="var2">HX711_WATER_SCK</span>);
+  waterScale.<span class="fn">set_scale</span>(<span class="var2">WATER_SCALE_FACTOR</span>);
+  waterScale.<span class="fn">tare</span>();
+
+  dht.<span class="fn">begin</span>();
+
+  <span class="fn">pinMode</span>(<span class="var2">PIR_PIN</span>, INPUT);
+  <span class="fn">pinMode</span>(<span class="var2">HALL_PIN</span>, INPUT_PULLUP);
+  <span class="fn">attachInterrupt</span>(<span class="fn">digitalPinToInterrupt</span>(<span class="var2">HALL_PIN</span>),
+                  onWheelPulse, FALLING);
+
+  <span class="cm">// Conectare WiFi</span>
+  WiFi.<span class="fn">begin</span>(<span class="var2">WIFI_SSID</span>, <span class="var2">WIFI_PASS</span>);
+  <span class="kw">while</span> (WiFi.<span class="fn">status</span>() != WL_CONNECTED) { <span class="fn">delay</span>(<span class="num">500</span>); }
+
+  <span class="cm">// Configurare MQTT cu TLS</span>
+  wifiClient.<span class="fn">setInsecure</span>(); <span class="cm">// Dev mode; în prod: setCA(ca_cert)</span>
+  mqttClient.<span class="fn">setServer</span>(<span class="var2">MQTT_HOST</span>, <span class="var2">MQTT_PORT</span>);
+  mqttClient.<span class="fn">setBufferSize</span>(<span class="num">512</span>);
+  <span class="fn">connectMQTT</span>();
+}
+
+<span class="kw">void</span> <span class="fn">connectMQTT</span>() {
+  <span class="kw">char</span> lwtTopic[<span class="num">64</span>];
+  <span class="fn">snprintf</span>(lwtTopic, <span class="kw">sizeof</span>(lwtTopic), <span class="str">"smcs/%s/status"</span>, <span class="var2">CAGE_ID</span>);
+
+  <span class="kw">while</span> (!mqttClient.<span class="fn">connected</span>()) {
+    <span class="kw">if</span> (mqttClient.<span class="fn">connect</span>(<span class="var2">CAGE_ID</span>, <span class="var2">MQTT_USER</span>, <span class="var2">MQTT_PASS</span>,
+                            lwtTopic, <span class="num">1</span>, <span class="kw">true</span>, <span class="str">"offline"</span>)) {
+      <span class="cm">// LWT: Last Will and Testament – detectie deconectare</span>
+      mqttClient.<span class="fn">publish</span>(lwtTopic, <span class="str">"online"</span>, <span class="kw">true</span>);
+    } <span class="kw">else</span> { <span class="fn">delay</span>(<span class="num">5000</span>); }
+  }
+}
+
+<span class="kw">void</span> <span class="fn">publishSensorData</span>() {
+  <span class="cm">// Citire senzori cu medie pe 10 eșantioane (anti-vibration)</span>
+  <span class="kw">float</span> foodG  = foodScale.<span class="fn">get_units</span>(<span class="num">10</span>);
+  <span class="kw">float</span> waterG = waterScale.<span class="fn">get_units</span>(<span class="num">10</span>);
+  <span class="kw">float</span> tempC  = dht.<span class="fn">readTemperature</span>();
+  <span class="kw">float</span> humidP = dht.<span class="fn">readHumidity</span>();
+  <span class="kw">bool</span>  motion = <span class="fn">digitalRead</span>(<span class="var2">PIR_PIN</span>);
+  <span class="kw">int</span>   wheels = wheelCount;
+  wheelCount = <span class="num">0</span>; <span class="cm">// Reset counter</span>
+
+  <span class="cm">// Validare citiri (filtrare valori aberante)</span>
+  <span class="kw">if</span> (<span class="fn">isnan</span>(tempC) || tempC < -<span class="num">10</span> || tempC > <span class="num">60</span>) <span class="kw">return</span>;
+
+  <span class="cm">// Serializare JSON</span>
+  <span class="type">StaticJsonDocument</span>&lt;<span class="num">256</span>&gt; doc;
+  doc[<span class="str">"cage_id"</span>]   = <span class="var2">CAGE_ID</span>;
+  doc[<span class="str">"ts"</span>]        = millis() / <span class="num">1000</span>; <span class="cm">// NTP recomandat în prod</span>
+  doc[<span class="str">"food_g"</span>]   = <span class="fn">round</span>(foodG * <span class="num">100</span>) / <span class="num">100.0</span>;
+  doc[<span class="str">"water_g"</span>]  = <span class="fn">round</span>(waterG * <span class="num">100</span>) / <span class="num">100.0</span>;
+  doc[<span class="str">"temp_c"</span>]   = <span class="fn">round</span>(tempC * <span class="num">10</span>) / <span class="num">10.0</span>;
+  doc[<span class="str">"humid_pct"</span>]= <span class="fn">round</span>(humidP * <span class="num">10</span>) / <span class="num">10.0</span>;
+  doc[<span class="str">"motion"</span>]   = motion;
+  doc[<span class="str">"wheels"</span>]   = wheels;
+
+  <span class="kw">char</span> payload[<span class="num">256</span>], topic[<span class="num">64</span>];
+  <span class="fn">serializeJson</span>(doc, payload);
+  <span class="fn">snprintf</span>(topic, <span class="kw">sizeof</span>(topic), <span class="str">"smcs/%s/sensors"</span>, <span class="var2">CAGE_ID</span>);
+
+  mqttClient.<span class="fn">publish</span>(topic, payload, <span class="kw">false</span>); <span class="cm">// QoS 0 (ajustat QoS 1 în prod)</span>
+}
+
+<span class="kw">void</span> <span class="fn">loop</span>() {
+  <span class="kw">if</span> (!mqttClient.<span class="fn">connected</span>()) <span class="fn">connectMQTT</span>();
+  mqttClient.<span class="fn">loop</span>();
+
+  <span class="kw">unsigned long</span> now = <span class="fn">millis</span>();
+  <span class="kw">if</span> (now - lastPublish >= <span class="var2">PUBLISH_INTERVAL</span>) {
+    lastPublish = now;
+    <span class="fn">publishSensorData</span>();
+  }
+}</pre>
+    </div>
+
+    <div class="code-panel" id="code-backend">
+<pre><span class="cm">// ═══════════════════════════════════════════════════════
+// Smart Metabolic Cage System – Node.js Backend
+// Stack: Express.js + MQTT.js + InfluxDB + JWT Auth
+// ═══════════════════════════════════════════════════════</span>
+
+<span class="kw">const</span> express    = <span class="fn">require</span>(<span class="str">'express'</span>);
+<span class="kw">const</span> mqtt       = <span class="fn">require</span>(<span class="str">'mqtt'</span>);
+<span class="kw">const</span> { InfluxDB, Point } = <span class="fn">require</span>(<span class="str">'@influxdata/influxdb-client'</span>);
+<span class="kw">const</span> jwt        = <span class="fn">require</span>(<span class="str">'jsonwebtoken'</span>);
+<span class="kw">const</span> { Server } = <span class="fn">require</span>(<span class="str">'socket.io'</span>);
+<span class="kw">const</span> bcrypt     = <span class="fn">require</span>(<span class="str">'bcrypt'</span>);
+
+<span class="kw">const</span> app    = <span class="fn">express</span>();
+<span class="kw">const</span> server = <span class="fn">require</span>(<span class="str">'http'</span>).<span class="fn">createServer</span>(app);
+<span class="kw">const</span> io     = <span class="kw">new</span> <span class="fn">Server</span>(server, { cors: { origin: <span class="str">'*'</span> } });
+
+app.<span class="fn">use</span>(express.<span class="fn">json</span>());
+
+<span class="cm">// ── InfluxDB client ────────────────────────────────────</span>
+<span class="kw">const</span> influx = <span class="kw">new</span> <span class="fn">InfluxDB</span>({
+  url:   process.env.<span class="var2">INFLUX_URL</span>   || <span class="str">'http://localhost:8086'</span>,
+  token: process.env.<span class="var2">INFLUX_TOKEN</span> || <span class="str">'your-token'</span>
+});
+<span class="kw">const</span> writeApi = influx.<span class="fn">getWriteApi</span>(<span class="str">'smcs-org'</span>, <span class="str">'sensors'</span>, <span class="str">'s'</span>);
+<span class="kw">const</span> queryApi = influx.<span class="fn">getQueryApi</span>(<span class="str">'smcs-org'</span>);
+
+<span class="cm">// ── MQTT Subscriber ────────────────────────────────────</span>
+<span class="kw">const</span> mqttClient = mqtt.<span class="fn">connect</span>(<span class="str">'mqtts://iot.lab.example.com:8883'</span>, {
+  username: <span class="str">'backend-service'</span>,
+  password: process.env.<span class="var2">MQTT_SERVICE_KEY</span>,
+  rejectUnauthorized: <span class="kw">false</span>
+});
+
+mqttClient.<span class="fn">on</span>(<span class="str">'connect'</span>, () => {
+  mqttClient.<span class="fn">subscribe</span>(<span class="str">'smcs/+/+/sensors'</span>); <span class="cm">// Wildcard: toate cușcile</span>
+  mqttClient.<span class="fn">subscribe</span>(<span class="str">'smcs/+/+/status'</span>);
+  console.<span class="fn">log</span>(<span class="str">'[MQTT] Conectat la broker, subscris la smcs/#'</span>);
+});
+
+mqttClient.<span class="fn">on</span>(<span class="str">'message'</span>, <span class="kw">async</span> (topic, message) => {
+  <span class="kw">try</span> {
+    <span class="kw">const</span> data    = JSON.<span class="fn">parse</span>(message.<span class="fn">toString</span>());
+    <span class="kw">const</span> parts   = topic.<span class="fn">split</span>(<span class="str">'/'</span>);  <span class="cm">// ['smcs','lab01','cage03','sensors']</span>
+    <span class="kw">const</span> cageId  = <span class="str">`</span><span class="var2">${parts[1]}</span><span class="str">/</span><span class="var2">${parts[2]}</span><span class="str">`</span>;
+    <span class="kw">const</span> msgType = parts[<span class="num">3</span>];
+
+    <span class="kw">if</span> (msgType === <span class="str">'sensors'</span>) {
+      <span class="cm">// Persistare în InfluxDB</span>
+      <span class="kw">const</span> point = <span class="kw">new</span> <span class="fn">Point</span>(<span class="str">'cage_metrics'</span>)
+        .<span class="fn">tag</span>(<span class="str">'cage_id'</span>, cageId)
+        .<span class="fn">floatField</span>(<span class="str">'food_g'</span>,    data.food_g)
+        .<span class="fn">floatField</span>(<span class="str">'water_g'</span>,   data.water_g)
+        .<span class="fn">floatField</span>(<span class="str">'temp_c'</span>,    data.temp_c)
+        .<span class="fn">floatField</span>(<span class="str">'humid_pct'</span>, data.humid_pct)
+        .<span class="fn">booleanField</span>(<span class="str">'motion'</span>,   data.motion)
+        .<span class="fn">intField</span>(<span class="str">'wheels'</span>,     data.wheels)
+        .<span class="fn">timestamp</span>(<span class="kw">new</span> <span class="fn">Date</span>());
+      writeApi.<span class="fn">writePoint</span>(point);
+
+      <span class="cm">// Valida alerte în timp real</span>
+      <span class="kw">const</span> alerts = <span class="fn">checkAlertRules</span>(cageId, data);
+      <span class="kw">if</span> (alerts.length > <span class="num">0</span>) io.<span class="fn">emit</span>(<span class="str">'alert'</span>, { cageId, alerts });
+
+      <span class="cm">// Broadcast live în dashboard prin WebSocket</span>
+      io.<span class="fn">emit</span>(<span class="str">'sensor-update'</span>, { cageId, data });
+    }
+  } <span class="kw">catch</span> (err) {
+    console.<span class="fn">error</span>(<span class="str">'[MQTT] Eroare procesare mesaj:'</span>, err.<span class="var2">message</span>);
+  }
+});
+
+<span class="cm">// ── Engine de alerte ───────────────────────────────────</span>
+<span class="kw">const</span> ALERT_RULES = {
+  temp_c:    { min: <span class="num">18</span>, max: <span class="num">26</span>, severity: <span class="str">'warning'</span> },
+  humid_pct: { min: <span class="num">30</span>, max: <span class="num">70</span>, severity: <span class="str">'warning'</span> },
+  food_g:    { min: <span class="num">0.1</span>,        severity: <span class="str">'critical'</span> }, <span class="cm">// min per lectură</span>
+};
+
+<span class="kw">function</span> <span class="fn">checkAlertRules</span>(cageId, data) {
+  <span class="kw">const</span> alerts = [];
+  <span class="kw">for</span> (<span class="kw">const</span> [metric, rule] <span class="kw">of</span> Object.<span class="fn">entries</span>(<span class="var2">ALERT_RULES</span>)) {
+    <span class="kw">const</span> val = data[metric];
+    <span class="kw">if</span> (val === undefined) <span class="kw">continue</span>;
+    <span class="kw">if</span> ((rule.max && val > rule.max) || (rule.min && val < rule.min)) {
+      alerts.<span class="fn">push</span>({ metric, val, rule: rule.severity,
+                     msg: <span class="str">`</span><span class="var2">${metric}</span><span class="str"> = </span><span class="var2">${val}</span><span class="str"> (limita: </span><span class="var2">${JSON.stringify(rule)}</span><span class="str">)`</span> });
+    }
+  }
+  <span class="kw">return</span> alerts;
+}
+
+<span class="cm">// ── API REST ───────────────────────────────────────────</span>
+<span class="cm">// Middleware autentificare JWT</span>
+<span class="kw">const</span> <span class="fn">authMiddleware</span> = (req, res, next) => {
+  <span class="kw">const</span> token = req.headers.authorization?.split(<span class="str">' '</span>)[<span class="num">1</span>];
+  <span class="kw">if</span> (!token) <span class="kw">return</span> res.<span class="fn">status</span>(<span class="num">401</span>).<span class="fn">json</span>({ error: <span class="str">'Neautentificat'</span> });
+  <span class="kw">try</span> {
+    req.user = jwt.<span class="fn">verify</span>(token, process.env.<span class="var2">JWT_SECRET</span>);
+    <span class="fn">next</span>();
+  } <span class="kw">catch</span> { res.<span class="fn">status</span>(<span class="num">403</span>).<span class="fn">json</span>({ error: <span class="str">'Token invalid'</span> }); }
+};
+
+<span class="cm">// GET /api/v1/cages/:id/data?range=24h</span>
+app.<span class="fn">get</span>(<span class="str">'/api/v1/cages/:id/data'</span>, authMiddleware, <span class="kw">async</span> (req, res) => {
+  <span class="kw">const</span> { id }    = req.params;
+  <span class="kw">const</span> range     = req.query.range || <span class="str">'24h'</span>;
+  <span class="kw">const</span> fluxQuery = <span class="str">`
+    from(bucket: "sensors")
+      |> range(start: -</span><span class="var2">${range}</span><span class="str">)
+      |> filter(fn: (r) => r._measurement == "cage_metrics")
+      |> filter(fn: (r) => r.cage_id == "</span><span class="var2">${id}</span><span class="str">")
+      |> aggregateWindow(every: 5m, fn: mean, createEmpty: false)
+  `</span>;
+  <span class="kw">const</span> rows = [];
+  <span class="kw">await</span> queryApi.<span class="fn">collectRows</span>(fluxQuery).<span class="fn">then</span>(r => rows.<span class="fn">push</span>(...r));
+  res.<span class="fn">json</span>({ cage_id: id, range, count: rows.length, data: rows });
+});
+
+server.<span class="fn">listen</span>(<span class="num">3001</span>, () => console.<span class="fn">log</span>(<span class="str">'[API] Server pornit pe portul 3001'</span>));</pre>
+    </div>
+
+    <div class="code-panel" id="code-frontend">
+<pre><span class="cm">// ═══════════════════════════════════════════════════════
+// Smart Metabolic Cage System – React Dashboard
+// Stack: React 18 + TypeScript + Recharts + Socket.io
+// ═══════════════════════════════════════════════════════</span>
+
+<span class="kw">import</span> { useState, useEffect, useCallback } <span class="kw">from</span> <span class="str">'react'</span>;
+<span class="kw">import</span> { LineChart, Line, XAxis, YAxis, Tooltip,
+         ResponsiveContainer, ReferenceLine } <span class="kw">from</span> <span class="str">'recharts'</span>;
+<span class="kw">import</span> { io } <span class="kw">from</span> <span class="str">'socket.io-client'</span>;
+<span class="kw">import</span> { useQuery } <span class="kw">from</span> <span class="str">'@tanstack/react-query'</span>;
+
+<span class="cm">// ── TypeScript Interfaces ──────────────────────────────</span>
+<span class="kw">interface</span> <span class="type">SensorReading</span> {
+  ts:        number;
+  food_g:    number;
+  water_g:   number;
+  temp_c:    number;
+  humid_pct: number;
+  motion:    boolean;
+  wheels:    number;
+}
+
+<span class="kw">interface</span> <span class="type">CageStatus</span> {
+  cageId:    string;
+  online:    boolean;
+  lastSeen:  Date;
+  hasAlert:  boolean;
+  latest:    <span class="type">SensorReading</span>;
+}
+
+<span class="cm">// ── WebSocket Connection (singleton) ──────────────────</span>
+<span class="kw">const</span> socket = <span class="fn">io</span>(<span class="str">'https://iot.lab.example.com'</span>, {
+  auth: { token: localStorage.<span class="fn">getItem</span>(<span class="str">'jwt_token'</span>) }
+});
+
+<span class="cm">// ── CageDashboard Component ────────────────────────────</span>
+<span class="kw">export function</span> <span class="fn">CageDashboard</span>({ cageId }: { cageId: string }) {
+  <span class="kw">const</span> [liveData, setLiveData] = <span class="fn">useState</span>&lt;<span class="type">SensorReading</span> | null&gt;(null);
+  <span class="kw">const</span> [history, setHistory]   = <span class="fn">useState</span>&lt;<span class="type">SensorReading</span>[]&gt;([]);
+  <span class="kw">const</span> [alerts, setAlerts]     = <span class="fn">useState</span>&lt;<span class="type">string</span>[]&gt;([]);
+  <span class="kw">const</span> [timeRange, setRange]   = <span class="fn">useState</span>(<span class="str">'24h'</span>);
+
+  <span class="cm">// Fetch date istorice</span>
+  <span class="kw">const</span> { data: histData } = <span class="fn">useQuery</span>({
+    queryKey: [<span class="str">'cage-history'</span>, cageId, timeRange],
+    queryFn: () => <span class="fn">fetch</span>(<span class="str">`/api/v1/cages/</span><span class="var2">${cageId}</span><span class="str">/data?range=</span><span class="var2">${timeRange}</span><span class="str">`</span>,
+      { headers: { Authorization: <span class="str">`Bearer </span><span class="var2">${localStorage.getItem('jwt_token')}</span><span class="str">`</span> } }
+    ).<span class="fn">then</span>(r => r.<span class="fn">json</span>()),
+    refetchInterval: <span class="num">300000</span>, <span class="cm">// Reîncarcă la 5 min</span>
+  });
+
+  <span class="cm">// Subscribe la actualizări live prin WebSocket</span>
+  <span class="fn">useEffect</span>(() => {
+    socket.<span class="fn">on</span>(<span class="str">'sensor-update'</span>, ({ cageId: id, data }) => {
+      <span class="kw">if</span> (id !== cageId) <span class="kw">return</span>;
+      <span class="fn">setLiveData</span>(data);
+      <span class="fn">setHistory</span>(prev => [...prev.slice(-<span class="num">288</span>), data]); <span class="cm">// max 288 puncte (24h)</span>
+    });
+    socket.<span class="fn">on</span>(<span class="str">'alert'</span>, ({ cageId: id, alerts: a }) => {
+      <span class="kw">if</span> (id === cageId) <span class="fn">setAlerts</span>(a.<span class="fn">map</span>((x: any) => x.msg));
+    });
+    <span class="kw">return</span> () => { socket.<span class="fn">off</span>(<span class="str">'sensor-update'</span>); socket.<span class="fn">off</span>(<span class="str">'alert'</span>); };
+  }, [cageId]);
+
+  <span class="kw">const</span> chartData = histData?.data || history;
+
+  <span class="kw">return</span> (
+    &lt;<span class="type">div</span> className=<span class="str">"cage-dashboard"</span>&gt;
+      &lt;<span class="type">header</span>&gt;
+        &lt;<span class="type">h2</span>&gt;Cușca: {cageId}&lt;/<span class="type">h2</span>&gt;
+        {alerts.length &gt; <span class="num">0</span> &amp;&amp; (
+          &lt;<span class="type">AlertBanner</span> alerts={alerts} /&gt;
+        )}
+      &lt;/<span class="type">header</span>&gt;
+
+      &lt;<span class="cm">/* Selector interval timp */</span>&gt;
+      &lt;<span class="type">TimeRangeSelector</span> value={timeRange} onChange={setRange} /&gt;
+
+      &lt;<span class="cm">/* Metrici principale */</span>&gt;
+      &lt;<span class="type">MetricsGrid</span> data={liveData} /&gt;
+
+      &lt;<span class="cm">/* Grafic temperatură cu limite normale */</span>&gt;
+      &lt;<span class="type">ResponsiveContainer</span> width=<span class="str">"100%"</span> height={<span class="num">200</span>}&gt;
+        &lt;<span class="type">LineChart</span> data={chartData}&gt;
+          &lt;<span class="type">XAxis</span> dataKey=<span class="str">"ts"</span> tickFormatter={t => <span class="kw">new</span> Date(t*<span class="num">1000</span>).<span class="fn">toLocaleTimeString</span>()} /&gt;
+          &lt;<span class="type">YAxis</span> domain={[<span class="num">15</span>, <span class="num">30</span>]} /&gt;
+          &lt;<span class="type">Tooltip</span> /&gt;
+          &lt;<span class="type">ReferenceLine</span> y={<span class="num">26</span>} stroke=<span class="str">"#ff4444"</span> strokeDasharray=<span class="str">"4"</span>
+                          label=<span class="str">"Limită MAX 26°C"</span> /&gt;
+          &lt;<span class="type">ReferenceLine</span> y={<span class="num">18</span>} stroke=<span class="str">"#ffbb00"</span> strokeDasharray=<span class="str">"4"</span>
+                          label=<span class="str">"Limită MIN 18°C"</span> /&gt;
+          &lt;<span class="type">Line</span> type=<span class="str">"monotone"</span> dataKey=<span class="str">"temp_c"</span>
+                stroke=<span class="str">"#ff6b35"</span> dot={<span class="kw">false</span>} strokeWidth={<span class="num">2</span>} /&gt;
+        &lt;/<span class="type">LineChart</span>&gt;
+      &lt;/<span class="type">ResponsiveContainer</span>&gt;
+    &lt;/<span class="type">div</span>&gt;
+  );
+}</pre>
+    </div>
+
+    <div class="code-panel" id="code-mqtt">
+<pre><span class="cm">╔══════════════════════════════════════════════════════════╗
+║        SMCS – Structura Topic-urilor MQTT               ║
+║        Convenție: smcs/{lab_id}/{cage_id}/{tip}         ║
+╚══════════════════════════════════════════════════════════╝</span>
+
+<span class="cm">─── PUBLICARE (Device → Broker) ────────────────────────────</span>
+
+<span class="type">smcs/lab01/cage03/sensors</span>
+  <span class="str">QoS: 1 | Retain: false | Interval: 60s</span>
+  {
+    <span class="kw">"cage_id"</span>:   <span class="str">"lab01/cage03"</span>,
+    <span class="kw">"ts"</span>:        <span class="num">1700000000</span>,          <span class="cm">// Unix timestamp (NTP)</span>
+    <span class="kw">"food_g"</span>:    <span class="num">12.45</span>,               <span class="cm">// Masă curentă hrană (g)</span>
+    <span class="kw">"water_g"</span>:   <span class="num">47.83</span>,               <span class="cm">// Masă curentă apă (g)</span>
+    <span class="kw">"temp_c"</span>:    <span class="num">22.4</span>,                <span class="cm">// Temperatură (°C)</span>
+    <span class="kw">"humid_pct"</span>: <span class="num">55.2</span>,               <span class="cm">// Umiditate relativă (%)</span>
+    <span class="kw">"motion"</span>:    <span class="kw">true</span>,                <span class="cm">// PIR detecție mișcare</span>
+    <span class="kw">"wheels"</span>:    <span class="num">14</span>,                  <span class="cm">// Rotații roată / interval</span>
+    <span class="kw">"co2_ppm"</span>:   <span class="num">850</span>,                 <span class="cm">// CO₂ MH-Z19B (ppm)</span>
+    <span class="kw">"lux"</span>:       <span class="num">120</span>                  <span class="cm">// Iluminanță BH1750 (lux)</span>
+  }
+
+<span class="type">smcs/lab01/cage03/status</span>
+  <span class="str">QoS: 1 | Retain: true | LWT: "offline"</span>
+  <span class="str">"online"</span>   <span class="cm">// publicat la conectare</span>
+  <span class="str">"offline"</span>  <span class="cm">// LWT – publicat automat la deconectare neașteptată</span>
+
+<span class="type">smcs/lab01/cage03/alert</span>
+  <span class="str">QoS: 2 | Retain: false  (exactly-once pentru alerte critice)</span>
+  {
+    <span class="kw">"type"</span>:     <span class="str">"temperature_high"</span>,
+    <span class="kw">"value"</span>:    <span class="num">28.3</span>,
+    <span class="kw">"threshold"</span>:<span class="num">26.0</span>,
+    <span class="kw">"severity"</span>: <span class="str">"critical"</span>,
+    <span class="kw">"ts"</span>:       <span class="num">1700000060</span>
+  }
+
+<span class="cm">─── SUBSCRIBERE (Broker → Backend) ─────────────────────────</span>
+
+<span class="type">smcs/#</span>              <span class="cm">→ Wildcard complet (toate mesajele)</span>
+<span class="type">smcs/+/+/sensors</span>    <span class="cm">→ Date senzori, toate cușcile din toate lab.</span>
+<span class="type">smcs/lab01/+/status</span> <span class="cm">→ Status conectare, toate cușcile lab01</span>
+
+<span class="cm">─── CONFIGURARE (Backend → Device) ─────────────────────────</span>
+
+<span class="type">smcs/lab01/cage03/config</span>
+  <span class="str">QoS: 1 | Retain: true</span>
+  {
+    <span class="kw">"publish_interval_s"</span>: <span class="num">60</span>,     <span class="cm">// Interval transmisie (sec)</span>
+    <span class="kw">"alert_temp_max"</span>:     <span class="num">26.0</span>,   <span class="cm">// Prag alertă temperatură</span>
+    <span class="kw">"alert_temp_min"</span>:     <span class="num">18.0</span>,
+    <span class="kw">"food_tare_trigger"</span>:  <span class="kw">false</span>,  <span class="cm">// Comandă tare celulă</span>
+    <span class="kw">"ota_url"</span>:           <span class="str">""</span>       <span class="cm">// URL firmware update OTA</span>
+  }</pre>
+    </div>
+
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <p><strong>Smart Metabolic Cage System</strong> · Proiect Internet of Things · Nivel Master</p>
+    <p>Facultatea de Informatică · Stack: ESP32 · MQTT · Node.js · InfluxDB · React · Docker</p>
+    <p style="margin-top:12px;font-size:0.72rem;color:rgba(122,138,160,0.5);">Sistem demonstrativ academic · 2024–2025</p>
+  </div>
+</footer>
+
+<script>
+// ── Animații counter hero ──────────────────────────────
+function animateCounter(id, target, suffix='', duration=2000) {
+  const el = document.getElementById(id);
+  const start = Date.now();
+  const tick = () => {
+    const p = Math.min((Date.now()-start)/duration, 1);
+    const ease = 1-Math.pow(1-p,3);
+    el.textContent = Math.round(ease*target) + suffix;
+    if(p<1) requestAnimationFrame(tick);
+  };
+  tick();
+}
+setTimeout(() => {
+  animateCounter('counter1', 12);
+  animateCounter('counter2', 60);
+  animateCounter('counter3', 100, '+');
+  animateCounter('counter4', 10, 'x');
+}, 400);
+
+// ── Code tabs ──────────────────────────────────────────
+function showCode(id) {
+  document.querySelectorAll('.code-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.code-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('code-'+id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ── Reveal on scroll ───────────────────────────────────
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+// ── Mini Charts (SVG sparklines) ───────────────────────
+function makePath(data, w=200, h=50, color='#00d4ff') {
+  const min = Math.min(...data), max = Math.max(...data);
+  const range = max-min || 1;
+  const pts = data.map((v,i) => {
+    const x = (i/(data.length-1))*w;
+    const y = h - ((v-min)/range)*h*0.85 - h*0.07;
+    return `${x},${y}`;
+  });
+  const area = `M0,${h} L${pts.join(' L')} L${w},${h} Z`;
+  const line = `M${pts.join(' L')}`;
+  return `<defs><linearGradient id="g${color.replace('#','')}" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="${color}" stop-opacity="0.3"/>
+    <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+  </linearGradient></defs>
+  <path d="${area}" fill="url(#g${color.replace('#','')})" />
+  <path d="${line}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round"/>`;
+}
+
+function genData(base, noise, len=24) {
+  return Array.from({length:len}, (_,i) => base + Math.sin(i/3)*noise*0.5 + (Math.random()-0.5)*noise);
+}
+
+document.getElementById('chart-food').innerHTML     = makePath(genData(3.4, 0.8), 200, 50, '#00d4ff');
+document.getElementById('chart-water').innerHTML    = makePath(genData(5.8, 1.2), 200, 50, '#00ff9d');
+document.getElementById('chart-temp').innerHTML     = makePath(genData(22.3, 0.6), 200, 50, '#ff6b35');
+document.getElementById('chart-activity').innerHTML = makePath(genData(70, 25), 200, 50, '#ffbb00');
+
+// ── Live simulation ────────────────────────────────────
+function rand(base, range) { return (base + (Math.random()-0.5)*range).toFixed(2); }
+
+function updateLive() {
+  document.getElementById('food').innerHTML     = rand(3.42, 0.3) + '<span class="dc-unit">g</span>';
+  document.getElementById('water').innerHTML    = rand(5.87, 0.5) + '<span class="dc-unit">ml</span>';
+  document.getElementById('temp').innerHTML     = rand(22.4, 0.8) + '<span class="dc-unit">°C</span>';
+  document.getElementById('activity').innerHTML = Math.floor(65+Math.random()*20) + '<span class="dc-unit">%</span>';
+  document.getElementById('chart-food').innerHTML     = makePath(genData(3.4, 0.8), 200, 50, '#00d4ff');
+  document.getElementById('chart-water').innerHTML    = makePath(genData(5.8, 1.2), 200, 50, '#00ff9d');
+  document.getElementById('chart-temp').innerHTML     = makePath(genData(22.3, 0.6), 200, 50, '#ff6b35');
+  document.getElementById('chart-activity').innerHTML = makePath(genData(70, 25), 200, 50, '#ffbb00');
+}
+setInterval(updateLive, 4000);
+
+// ── Cage Grid ─────────────────────────────────────────
+const cages = [
+  {id:'C-01',animal:'M-021',food:'3.12',water:'5.44',temp:'22.1',status:'normal'},
+  {id:'C-02',animal:'M-031',food:'3.67',water:'6.01',temp:'22.8',status:'normal'},
+  {id:'C-03',animal:'M-047',food:'3.42',water:'5.87',temp:'22.4',status:'normal'},
+  {id:'C-04',animal:'M-055',food:'2.89',water:'4.92',temp:'21.9',status:'normal'},
+  {id:'C-05',animal:'M-062',food:'3.91',water:'6.33',temp:'23.1',status:'normal'},
+  {id:'C-06',animal:'M-074',food:'3.18',water:'5.21',temp:'22.6',status:'normal'},
+  {id:'C-07',animal:'M-088',food:'2.54',water:'1.20',temp:'22.3',status:'alert'},
+  {id:'C-08',animal:'M-095',food:'3.73',water:'5.98',temp:'22.0',status:'normal'},
+  {id:'C-09',animal:'M-102',food:'3.31',water:'5.55',temp:'22.7',status:'normal'},
+  {id:'C-10',animal:'M-110',food:'3.44',water:'5.89',temp:'23.0',status:'normal'},
+  {id:'C-11',animal:'M-119',food:'3.06',water:'5.11',temp:'22.5',status:'normal'},
+  {id:'C-12',animal:'M-103',food:'3.55',water:'5.77',temp:'28.3',status:'alert'},
+];
+
+const grid = document.getElementById('cage-grid');
+grid.innerHTML = cages.map(c => `
+  <div class="cage-card ${c.status==='alert'?'alert-card':''}">
+    <div class="cage-id">${c.id}</div>
+    <div class="cage-name">${c.animal}
+      <span class="status-dot ${c.status==='alert'?'alert':'online'}"></span>
+    </div>
+    <div class="cage-metrics">
+      <div class="cm"><div style="color:var(--muted);font-size:0.6rem">HRANĂ</div><div class="cm-v" style="color:var(--accent)">${c.food}g</div></div>
+      <div class="cm"><div style="color:var(--muted);font-size:0.6rem">APĂ</div><div class="cm-v" style="color:var(--accent2)">${c.water}ml</div></div>
+      <div class="cm"><div style="color:var(--muted);font-size:0.6rem">TEMP</div><div class="cm-v" style="color:${parseFloat(c.temp)>26?'var(--danger)':'var(--accent3)'}">${c.temp}°C</div></div>
+      <div class="cm"><div style="color:var(--muted);font-size:0.6rem">STATUS</div><div class="cm-v" style="color:${c.status==='alert'?'var(--danger)':'var(--accent2)'}">${c.status==='alert'?'ALERTĂ':'OK'}</div></div>
+    </div>
+  </div>
+`).join('');
+</script>
+</body>
+</html>
